@@ -1,3 +1,5 @@
+import { auth, token } from '../../../auth.js';
+
 import { createCreds, isWebAuthnPossible } from '../../../util/webauthn';
 
 export async function createPasskey() {
@@ -6,16 +8,15 @@ export async function createPasskey() {
     return;
   }
 
-  await LoginManager.validateToken();
   const optionsReq = await fetch(`${LoginManager.apiUrl}/passkey/options`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
     },
   });
 
   if (optionsReq.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 
@@ -25,14 +26,14 @@ export async function createPasskey() {
   const createReq = await fetch(`${LoginManager.apiUrl}/passkey/createCredentials`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(creds),
   });
 
   if (createReq.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 }

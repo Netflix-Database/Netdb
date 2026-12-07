@@ -1,16 +1,17 @@
+import { auth, token } from '../../../auth.js';
+
 export async function activate(mfaType) {
-  await LoginManager.validateToken();
   const req = await fetch(`${LoginManager.apiUrl}/2fa/activate`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
     body: mfaType,
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

@@ -1,20 +1,18 @@
-export async function createClient(name, websiteUrl, logoUrl) {
-  await LoginManager.validateToken();
+import { auth, token } from '../../../auth.js';
+
+/** Registers an app; the response has its ID and first client secret (shown once). */
+export async function createClient(displayName, homePageUrl) {
   const req = await fetch(`${LoginManager.apiUrl}/user/oauth`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      name: name,
-      url: websiteUrl,
-      logoUrl: logoUrl,
-    }),
+    body: JSON.stringify({ displayName, homePageUrl: homePageUrl || null }),
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

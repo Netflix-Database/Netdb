@@ -1,19 +1,15 @@
-export async function deleteRedirect(clientId, redirectId) {
-  await LoginManager.validateToken();
-  const req = await fetch(`${LoginManager.apiUrl}/user/oauth/redirects`, {
+import { auth, token } from '../../../auth.js';
+
+export async function deleteRedirect(appId, redirectId) {
+  const req = await fetch(`${LoginManager.apiUrl}/user/oauth/${encodeURIComponent(appId)}/redirectUris/${encodeURIComponent(redirectId)}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
-      'Content-Type': 'application/json',
+      Authorization: `Bearer ${await token()}`,
     },
-    body: JSON.stringify({
-      clientId: clientId,
-      redirectId: redirectId,
-    }),
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

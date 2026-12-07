@@ -1,4 +1,5 @@
 import i18next from 'i18next';
+import { auth, avatarUrl, ready } from './auth';
 import { initSearchbar } from './autocomplete';
 import { activate as activateMfaReq } from './data/auth/2fa/activate';
 import { deactivate as deactivateMfaReq } from './data/auth/2fa/deactivate';
@@ -12,15 +13,18 @@ import { getConnectedAccounts } from './data/auth/getConnectedAccounts';
 import { getScopes } from './data/auth/getScopes';
 import { getUser } from './data/auth/getUser';
 import { linkSocialAccount } from './data/auth/linkSocialAccount';
-import { addAudience as addAudienceReq } from './data/auth/oauth/addAudience';
 import { addRedirect } from './data/auth/oauth/addRedirect';
+import { clearIdentifierUri } from './data/auth/oauth/clearIdentifierUri';
 import { createClient } from './data/auth/oauth/createClient';
-import { deleteAudience as deleteAudienceReq } from './data/auth/oauth/deleteAudience';
 import { deleteClient } from './data/auth/oauth/deleteClient';
+import { deleteClientSecret } from './data/auth/oauth/deleteClientSecret';
 import { deleteRedirect } from './data/auth/oauth/deleteRedirect';
 import { getClients } from './data/auth/oauth/getClients';
 import { getTrustedClients } from './data/auth/oauth/getTrustedClients';
+import { rotateClientSecret } from './data/auth/oauth/rotateClientSecret';
 import { saveClient as saveClientReq } from './data/auth/oauth/saveClient';
+import { setPublicClientFlows } from './data/auth/oauth/setPublicClientFlows';
+import { uploadClientLogo } from './data/auth/oauth/uploadClientLogo';
 import { untrustClient } from './data/auth/oauth/untrustClient';
 import { createPasskey as createPasskeyReq } from './data/auth/passkeys/createPasskey';
 import { deletePasskey as deletePasskeyReq } from './data/auth/passkeys/deletePasskey';
@@ -100,19 +104,15 @@ document.getElementById('ca_discord_link').addEventListener('click', () => linkA
 document.getElementById('ca_google_link').addEventListener('click', () => linkAccounts('google'));
 document.getElementById('ca_github_link').addEventListener('click', () => linkAccounts('github'));
 document.getElementById('ca_microsoft_link').addEventListener('click', () => linkAccounts('microsoft'));
-document.getElementById('ca_remotex_link').addEventListener('click', () => linkAccounts('remotex'));
 document.getElementById('logout').addEventListener('click', async () => {
-  await LoginManager.logout();
-  window.location.href = LoginManager.buildLoginUrl(window.location.href);
+  await auth.signOut('/');
 });
 document.getElementById('deleteAccount').addEventListener('click', async (e) => await doubleClickButton(e, deleteAccount));
 document.getElementById('createSsoCredentials').addEventListener('click', async () => await createSsoCredentials());
 
-LoginManager.isLoggedIn().then(async (e) => {
-  if (!e && import.meta.env.MODE !== 'development') {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
-    return;
-  }
+(import.meta.env.MODE === 'development' ? Promise.resolve(false) : ready()).then(async (e) => {
+  // Not signed in: ready() is on its way to the login page.
+  if (!e && import.meta.env.MODE !== 'development') return;
 
   const urlParams = new URLSearchParams(window.location.search);
 
@@ -137,7 +137,7 @@ LoginManager.isLoggedIn().then(async (e) => {
         {
           label: 'Test API Key',
           clientId: '1234567890',
-          scope: 'admin',
+          scope: 'netdb.hub:16',
         },
       ],
       trustedSsoClients: [
@@ -200,12 +200,13 @@ LoginManager.isLoggedIn().then(async (e) => {
     }
 
     const SSOreq = await getClients();
-    const SSOResponse = await SSOreq.json();
 
-    if (SSOResponse.statusCode !== 200) {
+    if (!SSOreq.ok) {
       console.error(SSOreq);
       return;
     }
+
+    const SSOResponse = await SSOreq.json();
 
     const trustedClientsReq = await getTrustedClients();
     const trustedClientsResponse = await trustedClientsReq.json();
@@ -228,7 +229,7 @@ LoginManager.isLoggedIn().then(async (e) => {
       connectedAccounts: connectedAccountsResponse.data,
       apiKeys: apiKeyResponse.data,
       trustedSsoClients: trustedClientsResponse.data,
-      ssoClients: SSOResponse.data,
+      ssoClients: SSOResponse,
       passkeys: passkeysResponse.data,
     };
     currentUser = user;
@@ -242,7 +243,7 @@ LoginManager.isLoggedIn().then(async (e) => {
   document.getElementById('country').dataset.key = currentUser.country;
   document.getElementById('preferredlang').dataset.key = currentUser.preferredLang;
 
-  document.getElementById('avatarPreview').src = LoginManager.getAvatarURL();
+  document.getElementById('avatarPreview').src = avatarUrl();
 
   if (currentUser.connectedAccounts.includes('discord')) document.getElementById('ca_discord').classList.add('connected');
   if (currentUser.connectedAccounts.includes('spotify')) document.getElementById('ca_spotify').classList.add('connected');
@@ -250,7 +251,6 @@ LoginManager.isLoggedIn().then(async (e) => {
   if (currentUser.connectedAccounts.includes('github')) document.getElementById('ca_github').classList.add('connected');
   if (currentUser.connectedAccounts.includes('google')) document.getElementById('ca_google').classList.add('connected');
   if (currentUser.connectedAccounts.includes('microsoft')) document.getElementById('ca_microsoft').classList.add('connected');
-  if (currentUser.connectedAccounts.includes('remotex')) document.getElementById('ca_remotex').classList.add('connected');
 
   Array.from(document.getElementsByClassName('connected')).forEach((element) => {
     element.addEventListener('click', disconnectAccount);
@@ -291,7 +291,7 @@ LoginManager.isLoggedIn().then(async (e) => {
     const row = document.createElement('div');
     row.id = `trusted_${client.id}`;
     const img = document.createElement('img');
-    img.src = client.logo;
+    img.src = client.logo ?? '';
     img.alt = client.name;
     img.title = client.name;
     row.appendChild(img);
@@ -307,11 +307,8 @@ LoginManager.isLoggedIn().then(async (e) => {
 
   if (currentUser.ssoClients.length > 0) document.getElementById('ssoClientsContainer').innerHTML = '';
 
-  currentUser.ssoClients.forEach((client) => {
-    const { logo, name, url, id, secret, redirects, audiences } = client;
-    document.getElementById('ssoClientsContainer').appendChild(
-      createSSOClient(logo, name, url, id, secret, redirects, audiences)
-    );
+  currentUser.ssoClients.forEach((app) => {
+    document.getElementById('ssoClientsContainer').appendChild(createSSOClient(app));
   });
 
   Array.from(document.getElementsByClassName('collapsible')).forEach((element) => {
@@ -457,19 +454,30 @@ async function createSsoCredentials() {
 
   const name = document.getElementById('c_sso_name').value;
   const websiteUrl = document.getElementById('c_sso_url').value;
-  const logoUrl = document.getElementById('c_sso_logoUrl').value;
-  const req = await createClient(name, websiteUrl, logoUrl);
-  const res = await req.json();
+  const req = await createClient(name, websiteUrl);
 
-  if (req.status !== 200 || res.statusCode !== 203) {
-    createDialog('Error', 'An error occured while creating the SSO credentials!', 'error');
+  if (!req.ok) {
+    createDialog('Error', (await errorOf(req)) ?? 'An error occured while creating the app!', 'error');
     return;
   }
 
+  const res = await req.json();
+
   if (document.getElementById('ssoClientsContainer').children[0].tagName === 'P') document.getElementById('ssoClientsContainer').innerHTML = '';
 
-  const item = createSSOClient(logoUrl, name, websiteUrl, res.data.clientId, res.data.clientSecret, [], []);
+  const app = {
+    id: res.id,
+    displayName: name,
+    homePageUrl: websiteUrl || null,
+    hasLogo: false,
+    identifierUri: `api://${res.id}`,
+    allowPublicClientFlows: false,
+    redirectUris: [],
+    secrets: res.secretInfo ? [res.secretInfo] : [],
+  };
+  const item = createSSOClient(app);
   document.getElementById('ssoClientsContainer').appendChild(item);
+  showApiKeyCredentials(i18next.t('profile_ssoClientCreated'), res.id, res.secret);
 
   item.children[0].addEventListener('click', () => {
     item.classList.toggle('active');
@@ -479,195 +487,184 @@ async function createSsoCredentials() {
   });
 }
 
-function createSSOClient(logoUrl, clientName, websiteUrl, clientId, clientSecret, redirects, audiences) {
+/** The API's error message ({ error }), if it sent one. */
+async function errorOf(req) {
+  try {
+    return (await req.json()).error;
+  } catch {
+    return undefined;
+  }
+}
+
+const appLogoUrl = (appId) => `${LoginManager.apiUrl}/apps/${encodeURIComponent(appId)}/logo?v=${Date.now()}`;
+
+/** One of the account's own apps (an app registration without an org): its ID is the client ID. */
+function createSSOClient(app) {
   const template = document.importNode(document.getElementById('ssoCredentials').getElementsByTagName('template')[0].content, true);
   const item = template.querySelector('div');
+  const appId = app.id;
 
-  item.id = `sso_${clientId}`;
-  item.querySelector('img').src = logoUrl;
-  item.querySelector('img').alt = clientName;
-  item.querySelector('img').title = clientName;
-  item.querySelector('h1').innerText = clientName;
-  item.querySelector('a').href = websiteUrl;
-  item.querySelector('a').innerText = websiteUrl;
+  item.id = `sso_${appId}`;
+  item.querySelector('img').src = app.hasLogo ? appLogoUrl(appId) : '';
+  item.querySelector('img').alt = app.displayName;
+  item.querySelector('img').title = app.displayName;
+  item.querySelector('h1').innerText = app.displayName;
+  item.querySelector('a').href = app.homePageUrl ?? '';
+  item.querySelector('a').innerText = app.homePageUrl ?? '';
 
   const content = item.querySelector('.collapsible-content');
-  content.querySelector('#sso_clientId').value = clientId;
-  content.querySelector('#sso_clientSecret').value = clientSecret;
-  content.querySelector('#sso_logoUrl').value = logoUrl;
-  content.querySelector('#sso_websiteUrl').value = websiteUrl;
-  content.querySelector('#sso_name').value = clientName;
-  content.querySelector('#sso_save').addEventListener('click', async () => await saveSSOClient(clientId));
-  item.querySelector('#sso_delete').addEventListener('click', async () => await deleteSSOClient(clientId));
-  content.querySelector('#sso_addRedirect').addEventListener('click', async () => await addSSORedirect(clientId));
-  content.querySelector('#sso_addAudience').addEventListener('click', async () => await addAudience(clientId));
+  content.querySelector('#sso_clientId').value = appId;
+  content.querySelector('#sso_identifierUri').value = app.identifierUri ?? `api://${appId}`;
+  content.querySelector('#sso_clearIdentifierUri').hidden = !app.identifierUri || app.identifierUri === `api://${appId}`;
+  content.querySelector('#sso_clearIdentifierUri').addEventListener('click', async () => await clearSSOIdentifierUri(appId));
+  content.querySelector('#sso_websiteUrl').value = app.homePageUrl ?? '';
+  content.querySelector('#sso_name').value = app.displayName;
+  content.querySelector('#sso_publicClientFlows').checked = app.allowPublicClientFlows;
+  content.querySelector('#sso_publicClientFlows').addEventListener('change', async (e) => await setPublicClientFlows(appId, e.target.checked));
+  content.querySelector('#sso_logo').addEventListener('change', async (e) => await uploadSSOLogo(appId, e.target));
+  content.querySelector('#sso_rotateSecret').addEventListener('click', async () => await rotateSSOClientSecret(appId));
+  content.querySelector('#sso_save').addEventListener('click', async () => await saveSSOClient(appId));
+  item.querySelector('#sso_delete').addEventListener('click', async () => await deleteSSOClient(appId));
+  content.querySelector('#sso_addRedirect').addEventListener('click', async () => await addSSORedirect(appId));
 
   applyLocalization(item);
 
-  const audiencesContainer = content.querySelector('#sso_audiences');
-
-  audiences.forEach((audience) => {
-    const audienceItem = document.createElement('div');
-    audienceItem.id = `sso_audience_${audience.id}`;
-
-    const audienceInput = document.createElement('input');
-    audienceInput.type = 'text';
-    audienceInput.value = audience.url;
-    audienceInput.disabled = true;
-    audienceItem.appendChild(audienceInput);
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.innerText = i18next.t('profile_delete');
-    deleteBtn.addEventListener('click', async () => await deleteAudience(clientId, audience.id));
-    audienceItem.appendChild(deleteBtn);
-
-    audiencesContainer.appendChild(audienceItem);
-  });
-
-  const redirectsContainer = content.querySelector('#sso_redirects');
-
-  redirects.forEach((redirect) => {
-    const redirectItem = document.createElement('div');
-    redirectItem.id = `sso_redirect_${redirect.id}`;
-
-    const url = document.createElement('input');
-    url.type = 'text';
-    url.value = redirect.url;
-    url.disabled = true;
-    redirectItem.appendChild(url);
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.innerText = i18next.t('profile_delete');
-    deleteBtn.addEventListener('click', async () => await deleteSSORedirect(clientId, redirect.id));
-    redirectItem.appendChild(deleteBtn);
-
-    redirectsContainer.appendChild(redirectItem);
-  });
+  app.secrets.forEach((secret) => content.querySelector('#sso_secrets').appendChild(secretRow(appId, secret)));
+  app.redirectUris.forEach((redirect) => content.querySelector('#sso_redirects').appendChild(redirectRow(appId, redirect)));
 
   return item;
 }
 
-async function deleteSSOClient(clientId) {
-  const req = await deleteClient(clientId);
-  const res = await req.json();
+function secretRow(appId, secret) {
+  const row = document.createElement('div');
+  row.id = `sso_secret_${secret.id}`;
 
-  if (req.status !== 200 || res.statusCode !== 200) {
-    createDialog('Error', 'An error occured while deleting the SSO credentials!', 'error');
+  const text = document.createElement('input');
+  text.type = 'text';
+  text.value = `${secret.label} (${secret.hint}…, ${i18next.t('profile_expires')} ${new Date(secret.expiresAt).toLocaleDateString()})`;
+  text.disabled = true;
+  row.appendChild(text);
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.innerText = i18next.t('profile_delete');
+  deleteBtn.addEventListener('click', async () => {
+    if (!confirm(i18next.t('profile_deleteSecretConfirm'))) return;
+
+    const req = await deleteClientSecret(appId, secret.id);
+    if (req?.ok) row.remove();
+  });
+  row.appendChild(deleteBtn);
+
+  return row;
+}
+
+function redirectRow(appId, redirect) {
+  const row = document.createElement('div');
+  row.id = `sso_redirect_${redirect.id}`;
+
+  const url = document.createElement('input');
+  url.type = 'text';
+  url.value = `${i18next.t(`profile_platform_${redirect.platform}`)}: ${redirect.url}`;
+  url.disabled = true;
+  row.appendChild(url);
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.innerText = i18next.t('profile_delete');
+  deleteBtn.addEventListener('click', async () => await deleteSSORedirect(appId, redirect.id));
+  row.appendChild(deleteBtn);
+
+  return row;
+}
+
+/** Adds another client secret, shown once; the existing ones keep working until deleted. */
+async function rotateSSOClientSecret(appId) {
+  const item = document.getElementById(`sso_${appId}`);
+  const labelInput = item.querySelector('#sso_rotateSecret').previousElementSibling;
+  const req = await rotateClientSecret(appId, labelInput.value.trim());
+
+  if (!req.ok) {
+    createDialog('Error', (await errorOf(req)) ?? 'An error occured while creating the client secret!', 'error');
     return;
   }
 
-  document.getElementById(`sso_${clientId}`).remove();
+  const res = await req.json();
+  labelInput.value = '';
+  item.querySelector('#sso_secrets').appendChild(secretRow(appId, res));
+  showApiKeyCredentials(i18next.t('profile_clientSecretRegenerated'), appId, res.secret);
 }
 
-async function deleteAudience(clientId, audienceId) {
-  const req = await deleteAudienceReq(clientId, audienceId);
-  const res = await req.json();
+async function deleteSSOClient(appId) {
+  if (!confirm(i18next.t('profile_deleteAppConfirm'))) return;
 
-  if (res.statusCode !== 200) {
-    console.error(res);
+  const req = await deleteClient(appId);
+
+  if (!req.ok) {
+    createDialog('Error', 'An error occured while deleting the app!', 'error');
     return;
   }
 
-  document.getElementById(`sso_audience_${audienceId}`).remove();
+  document.getElementById(`sso_${appId}`).remove();
 }
 
-async function deleteSSORedirect(clientId, redirectId) {
-  const req = await deleteRedirect(clientId, redirectId);
-  const res = await req.json();
+async function clearSSOIdentifierUri(appId) {
+  const req = await clearIdentifierUri(appId);
 
-  if (res.statusCode !== 200) {
-    console.error(res);
+  if (!req.ok) return;
+
+  const item = document.getElementById(`sso_${appId}`);
+  item.querySelector('#sso_identifierUri').value = `api://${appId}`;
+  item.querySelector('#sso_clearIdentifierUri').hidden = true;
+}
+
+async function uploadSSOLogo(appId, input) {
+  const file = input.files?.[0];
+  if (!file) return;
+
+  const req = await uploadClientLogo(appId, file);
+  input.value = '';
+
+  if (!req.ok) {
+    createDialog('Error', (await errorOf(req)) ?? 'An error occured while uploading the logo!', 'error');
+    return;
+  }
+
+  document.getElementById(`sso_${appId}`).querySelector('img').src = appLogoUrl(appId);
+}
+
+async function deleteSSORedirect(appId, redirectId) {
+  const req = await deleteRedirect(appId, redirectId);
+
+  if (!req.ok) {
+    console.error(req);
     return;
   }
 
   document.getElementById(`sso_redirect_${redirectId}`).remove();
 }
 
-async function addAudience(clientId) {
-  const item = document.getElementById(`sso_${clientId}`);
-  const redirects = item.querySelector('#sso_audiences');
+async function addSSORedirect(appId) {
+  const item = document.getElementById(`sso_${appId}`);
+  const input = item.querySelector('#sso_addRedirect').previousElementSibling;
+  const platform = item.querySelector('#sso_redirectPlatform').value;
 
-  //TODO: add button feedback
+  const req = await addRedirect(appId, input.value.trim(), platform);
 
-  const req = await addAudienceReq(clientId, item.querySelector('#sso_addAudience').previousElementSibling.value);
+  if (!req.ok) {
+    createDialog('Error', (await errorOf(req)) ?? 'An error occured while adding the redirect URI!', 'error');
+    return;
+  }
+
   const res = await req.json();
-
-  if (res.statusCode !== 203) {
-    console.error(res);
-    return;
-  }
-
-  item.querySelector('#sso_addAudience').previousElementSibling.value = '';
-
-  const redirect = document.createElement('div');
-  redirect.id = `sso_audience_${res.data.id}`;
-  const url = document.createElement('input');
-  url.type = 'text';
-  url.value = res.data.url;
-  url.disabled = true;
-  redirect.appendChild(url);
-  const deleteBtn = document.createElement('button');
-  deleteBtn.innerText = i18next.t('profile_delete');
-  deleteBtn.addEventListener('click', async () => await deleteAudienceReq(clientId, res.data.id));
-  redirect.appendChild(deleteBtn);
-
-  if (redirects.children.length > 1) {
-    redirects.insertBefore(redirect, redirects.children[1]);
-    return;
-  }
-
-  redirects.append(redirect);
+  input.value = '';
+  item.querySelector('#sso_redirects').appendChild(redirectRow(appId, res));
 }
 
-async function addSSORedirect(clientId) {
-  const item = document.getElementById(`sso_${clientId}`);
-  const redirects = item.querySelector('#sso_redirects');
+async function saveSSOClient(appId) {
+  const item = document.getElementById(`sso_${appId}`);
+  const req = await saveClientReq(appId, item.querySelector('#sso_name').value, item.querySelector('#sso_websiteUrl').value);
 
-  //TODO: add button feedback
-
-  const req = await addRedirect(clientId, item.querySelector('#sso_addRedirect').previousElementSibling.value);
-  const res = await req.json();
-
-  if (res.statusCode !== 203) {
-    console.error(res);
-    return;
-  }
-
-  item.querySelector('#sso_addRedirect').previousElementSibling.value = '';
-
-  const redirect = document.createElement('div');
-  redirect.id = `sso_redirect_${res.data.id}`;
-  const url = document.createElement('input');
-  url.type = 'text';
-  url.value = res.data.url;
-  url.disabled = true;
-  redirect.appendChild(url);
-  const deleteBtn = document.createElement('button');
-  deleteBtn.innerText = i18next.t('profile_delete');
-  deleteBtn.addEventListener('click', async () => await deleteSSORedirect(clientId, res.data.id));
-  redirect.appendChild(deleteBtn);
-
-  if (redirects.children.length > 1) {
-    redirects.insertBefore(redirect, redirects.children[1]);
-    return;
-  }
-
-  redirects.append(redirect);
-}
-
-async function saveSSOClient(clientId) {
-  const item = document.getElementById(`sso_${clientId}`);
-  const req = await saveClientReq(
-    clientId,
-    item.querySelector('#sso_logoUrl').value,
-    item.querySelector('#sso_websiteUrl').value,
-    item.querySelector('#sso_name').value,
-  );
-  const res = await req.json();
-
-  if (res.statusCode !== 200) {
-    console.error(res);
-    createDialog('Error', 'An error occured while saving the SSO credentials!', 'error');
+  if (!req.ok) {
+    createDialog('Error', (await errorOf(req)) ?? 'An error occured while saving the app!', 'error');
     return;
   }
 
@@ -870,12 +867,6 @@ function linkAccounts(type) {
       + `&scope=openid%20profile%20email%20User.Read&state=${state}`;
     break;
   }
-  case 'remotex': {
-    window.location.href = 'https://remotex.zip/api/oauth/authorize'
-      + `?client_id=f1911b46-6350-4f2f-9bab-a1c9daa3c5b5&redirect_uri=https://netdb.at/profile`
-      + `&response_type=code&scope=read&state=${state}`;
-    break;
-  }
   }
 }
 
@@ -956,9 +947,9 @@ async function changePassword() {
     return;
   }
 
-  LoginManager.deleteCookie('token');
-  LoginManager.deleteCookie('refreshToken');
-  window.location.href = LoginManager.buildLoginUrl(window.location.href);
+  // Changing the password ends every session: sign in again with the new one.
+  auth.clear();
+  await auth.signIn();
 }
 
 async function disconnectAccount(e) {
@@ -983,9 +974,8 @@ async function deleteAccount() {
     return;
   }
 
-  LoginManager.deleteCookie('token', '/', `.${LoginManager.domain}`);
-  LoginManager.deleteCookie('refreshToken', '/', `.${LoginManager.domain}`);
-  window.location.href = LoginManager.buildLoginUrl(window.location.href);
+  auth.clear();
+  window.location.href = '/';
 }
 
 async function enable2fa() {

@@ -1,9 +1,10 @@
+import { auth, token } from '../../auth.js';
+
 export async function saveUser(firstname, lastname, country, preferredLang, username) {
-  await LoginManager.validateToken();
   const req = await fetch(`${LoginManager.apiUrl}/user`, {
     method: 'PUT',
     headers: {
-      'Authorization': `Bearer ${  LoginManager.getAccessToken()}`,
+      'Authorization': `Bearer ${  (await token())}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -16,7 +17,7 @@ export async function saveUser(firstname, lastname, country, preferredLang, user
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

@@ -1,14 +1,15 @@
+import { auth, token } from '../../auth.js';
+
 export async function getApiKeys() {
-  await LoginManager.validateToken();
   const req = await fetch(`${LoginManager.apiUrl}/user/apikey`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
     },
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

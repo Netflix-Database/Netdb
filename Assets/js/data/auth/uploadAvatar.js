@@ -1,5 +1,6 @@
+import { auth, token } from '../../auth.js';
+
 export async function uploadAvatar(file) {
-  await LoginManager.validateToken();
 
   const formData = new FormData();
   formData.append('avatar', file);
@@ -7,13 +8,13 @@ export async function uploadAvatar(file) {
   const req = await fetch(`${LoginManager.apiUrl}/avatar`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
     },
     body: formData,
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

@@ -1,19 +1,18 @@
-export async function addRedirect(clientId, url) {
-  await LoginManager.validateToken();
-  const req = await fetch(`${LoginManager.apiUrl}/user/oauth/redirects`, {
+import { auth, token } from '../../../auth.js';
+
+/** platform: 'web' (server, client secret), 'spa' (browser, PKCE) or 'native' (http://localhost, PKCE). */
+export async function addRedirect(appId, url, platform) {
+  const req = await fetch(`${LoginManager.apiUrl}/user/oauth/${encodeURIComponent(appId)}/redirectUris`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      clientId: clientId,
-      url: url,
-    }),
+    body: JSON.stringify({ url, platform }),
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

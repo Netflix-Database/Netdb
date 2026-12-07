@@ -37,7 +37,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
   <meta name="auth-domain" content="__AUTH_DOMAIN__">
-  <script src="https://__AUTH_DOMAIN__/js/LoginManager.portable.js" allowUnauthorized></script>
+  <meta name="auth-client-id" content="__AUTH_CLIENT_ID__">
+  <script src="https://__AUTH_DOMAIN__/js/LoginManager.portable.js" util></script>
   <link rel="stylesheet" href="../Assets/css/profile.css">
   <link rel="stylesheet" href="../Assets/css/dialog.css">
   <script type="module" src="../Assets/js/profile.js" defer></script>
@@ -72,6 +73,8 @@
         <h2 i18n="profile_developer"></h2>
         <li><a href="#apiKeys" i18n="profile_apiKeys"></a></li>
         <li><a href="#ssoCredentials" i18n="profile_ssoCredentials"></a></li>
+        <h2 i18n="profile_organizations"></h2>
+        <li><a href="https://orgs.netdb.at" i18n="profile_manageOrgs"></a></li>
         <li>
           <div id="logout" style="margin-top: 2em; cursor: pointer;" i18n="profile_logout"></div>
           <div style="background-color: #5f1414; border-radius: .2em; padding: .5em; width: fit-content; margin-top: .5em;"><a href="#dangerZone" style="text-decoration: none; color: white;" i18n="profile_deleteAccount"></a></div>
@@ -241,21 +244,6 @@
               <h1 i18n="profile_disconnect"></h1>
             </span>
           </h1>
-          <h1 id="ca_remotex" class="item" data-type="remotex">
-            <span>
-              <svg viewBox="0 0 297 297" version="1.1" xmlns="http://www.w3.org/2000/svg" width="3em" height="2em">
-                <path style="fill:none;stroke:#ffffff;stroke-width:13.7681565;stroke-linecap:round;stroke-dasharray:none" d="m 63.735597,199.16922 28.198718,0.0598 a 5.6015775,5.6015775 45.055134 0 1 5.58969,5.60046 l 0.0045,22.73913 a 5.6282327,5.6282327 134.78623 0 1 -5.587347,5.6292 l -21.331272,0.15496 c -3.873659,0.0281 -6.994068,-3.08929 -6.973582,-6.963 0.26405,-49.92821 0.02958,-96.36677 -0.0282,-144.042169 C 63.595541,71.991433 71.991681,63.57986 82.34828,63.559879 l 80.61124,-0.155519 c 77.45608,-2.44309 76.43533,106.82148 -4.40835,106.5796 l 56.02209,62.06208 a 0.83344718,0.83344718 113.9025 0 1 -0.61688,1.39191 l -32.27921,0.0694 a 5.1630788,5.1630788 23.776098 0 1 -3.82837,-1.6866 l -55.51041,-60.95238 a 0.8112993,0.8112993 114.21838 0 1 0.61061,-1.3575 l 35.60217,0.47317" inkscape:path-effect="#path-effect34" inkscape:original-d="m 63.735597,199.16922 33.787304,0.0717 0.0067,33.91633 -33.933602,0.24651 c 0.367369,-59.17415 1.39e-4,-113.20611 0,-169.807703 L 162.95952,63.40436 c 77.45608,-2.44309 76.43533,106.82148 -4.40835,106.5796 l 57.27491,63.44997 -36.43678,0.0783 -58.30984,-64.02625 37.47171,0.49802" transform="matrix(1.4526273,0,0,1.4526273,-61.011913,-63.029242)" />
-              </svg>
-            </span>
-            <span id="ca_remotex_link">
-              <svg xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" fill="white" viewBox="0 0 16 16">
-                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z" />
-              </svg>
-            </span>
-            <span>
-              <h1>Disconnect</h1>
-            </span>
-          </h1>
         </div>
 
       </div>
@@ -343,17 +331,20 @@
               <div class="input-group">
                 <div style="display:inline-block;width: 50%;">
                   <label for="sso_clientId" i18n="profile_clientId"></label>
-                  <input id="sso_clientId" type="text" disabled>
+                  <input id="sso_clientId" type="text" readonly>
                 </div>
                 <div style="display:inline-block;width: 50%;">
-                  <label for="sso_clientSecret" i18n="profile_clientSecret"></label>
-                  <input id="sso_clientSecret" type="text" disabled>
+                  <label for="sso_identifierUri" i18n="profile_identifierUri"></label>
+                  <div class="copy-field">
+                    <input id="sso_identifierUri" type="text" readonly>
+                    <button id="sso_clearIdentifierUri" i18n="profile_reset"></button>
+                  </div>
                 </div>
               </div>
               <div class="input-group">
                 <div style="display:inline-block;width: 50%;">
-                  <label for="sso_logoUrl" i18n="profile_logoUrl"></label>
-                  <input id="sso_logoUrl" type="text">
+                  <label for="sso_name" i18n="profile_name"></label>
+                  <input id="sso_name" type="text">
                 </div>
                 <div style="display:inline-block;width: 50%;">
                   <label for="sso_websiteUrl" i18n="profile_websiteUrl"></label>
@@ -362,8 +353,14 @@
               </div>
               <div class="input-group">
                 <div style="display:inline-block;width: 50%;">
-                  <label for="sso_name" i18n="profile_name"></label>
-                  <input id="sso_name" type="text">
+                  <label for="sso_logo" i18n="profile_logo"></label>
+                  <input id="sso_logo" type="file" accept="image/png,image/jpeg">
+                </div>
+                <div style="display:inline-block;width: 50%;">
+                  <label>
+                    <input id="sso_publicClientFlows" type="checkbox">
+                    <span i18n="profile_publicClientFlows"></span>
+                  </label>
                 </div>
               </div>
               <div class="flex end">
@@ -371,17 +368,23 @@
                 <button id="sso_save" i18n="profile_save"></button>
               </div>
 
-              <p i18n="profile_audiences"></p>
-              <div id="sso_audiences" class="ssoRedirects">
+              <p i18n="profile_clientSecrets"></p>
+              <div id="sso_secrets" class="ssoRedirects">
                 <div>
-                  <input type="text">
-                  <button id="sso_addAudience" i18n="profile_add"></button>
+                  <input type="text" i18n-placeholder="profile_placeholder_label">
+                  <button id="sso_rotateSecret" i18n="profile_add"></button>
                 </div>
               </div>
-              
+
               <p i18n="profile_redirects"></p>
+              <p class="hint" i18n="profile_redirectsHint"></p>
               <div id="sso_redirects" class="ssoRedirects">
                 <div>
+                  <select id="sso_redirectPlatform">
+                    <option value="web" i18n="profile_platform_web"></option>
+                    <option value="spa" i18n="profile_platform_spa"></option>
+                    <option value="native" i18n="profile_platform_native"></option>
+                  </select>
                   <input type="text">
                   <button id="sso_addRedirect" i18n="profile_add"></button>
                 </div>
@@ -453,7 +456,6 @@
     <h1 i18n="profile_createSsoClient"></h1>
     <input id="c_sso_name" type="text" i18n-placeholder="profile_placeholder_name">
     <input id="c_sso_url" type="text" i18n-placeholder="profile_placeholder_url">
-    <input id="c_sso_logoUrl" type="text" i18n-placeholder="profile_placeholder_logoUrl">
 
     <div class="flex end">
       <Button type="submit" i18n="profile_confirm"></Button>

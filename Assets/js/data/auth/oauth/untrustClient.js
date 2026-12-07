@@ -1,16 +1,17 @@
+import { auth, token } from '../../../auth.js';
+
 export async function untrustClient(clientId) {
-  await LoginManager.validateToken();
   const req = await fetch(`${LoginManager.apiUrl}/oauth/untrust`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
     body: `"${clientId}"`,
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

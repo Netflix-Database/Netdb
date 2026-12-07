@@ -1,15 +1,22 @@
 import { animate, createDrawable } from 'animejs';
+import { auth, avatarUrl, ready } from './auth';
 import { initLocalization } from './util/localization';
 
 initLocalization();
 
-LoginManager.isLoggedIn().then(async (e) => {
+document.querySelector('#loginLink a').addEventListener('click', (e) => {
+  e.preventDefault();
+  auth.signIn({ returnTo: '/profile/' });
+});
+
+// The home page is also where a sign-in comes back to (and then goes on to the page it started on).
+ready(false).then(async (e) => {
   if (e) {
     document.getElementById('loginLoading').style.display = 'none';
     document.getElementById('profile').classList.remove('d-none');
 
-    document.getElementById('username').innerText = LoginManager.getUsername();
-    document.getElementById('avatar').src = LoginManager.getAvatarURL();
+    document.getElementById('username').innerText = auth.claims()?.username ?? '';
+    document.getElementById('avatar').src = avatarUrl();
   } else {
     document.getElementById('loginLoading').style.display = 'none';
     document.getElementById('loginLink').classList.remove('d-none');

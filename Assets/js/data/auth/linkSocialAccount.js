@@ -1,15 +1,16 @@
+import { auth, token } from '../../auth.js';
+
 export async function linkSocialAccount(provider, code) {
-  await LoginManager.validateToken();
   const req = await fetch(`${LoginManager.apiUrl}/link/${provider}?code=${code}`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
+      Authorization: `Bearer ${await token()}`,
       'Content-Type': 'application/json',
     },
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

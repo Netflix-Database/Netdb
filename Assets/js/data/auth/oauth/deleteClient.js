@@ -1,16 +1,15 @@
-export async function deleteClient(clientId) {
-  await LoginManager.validateToken();
-  const req = await fetch(`${LoginManager.apiUrl}/user/oauth`, {
+import { auth, token } from '../../../auth.js';
+
+export async function deleteClient(appId) {
+  const req = await fetch(`${LoginManager.apiUrl}/user/oauth/${encodeURIComponent(appId)}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${LoginManager.getAccessToken()}`,
-      'Content-Type': 'application/json',
+      Authorization: `Bearer ${await token()}`,
     },
-    body: `"${clientId}"`,
   });
 
   if (req.status === 401) {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    await auth.signIn();
     return;
   }
 

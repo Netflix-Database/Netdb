@@ -3,12 +3,10 @@ import { deleteDevice } from '../data/auth/deleteDevice';
 import { getDevices } from '../data/auth/getDevices';
 import { logoutAllDevices } from '../data/auth/logoutAllDevices';
 import { logoutDevice } from '../data/auth/logoutDevice';
+import { auth, ready } from '../auth';
 
-LoginManager.isLoggedIn().then(async (e) => {
-  if (!e && import.meta.env.MODE !== 'development') {
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
-    return;
-  }
+(import.meta.env.MODE === 'development' ? Promise.resolve(false) : ready()).then(async (e) => {
+  if (!e && import.meta.env.MODE !== 'development') return;
 
   let devices = [];
 
@@ -29,7 +27,8 @@ LoginManager.isLoggedIn().then(async (e) => {
   document.getElementById('logoutAllDevices').onclick = async () => {
     await logoutAllDevices();
 
-    window.location.href = LoginManager.buildLoginUrl(window.location.href);
+    auth.clear();
+    await auth.signIn();
   };
 });
 
@@ -62,8 +61,10 @@ function createDevices(devices) {
 
       createDevices(devices.filter((d) => d.id !== device.id));
 
-      if (device.isCurrentDevice)
-        window.location.href = LoginManager.buildLoginUrl(window.location.href);
+      if (device.isCurrentDevice) {
+        auth.clear();
+        await auth.signIn();
+      }
     });
     row.appendChild(logoutBtn);
 
