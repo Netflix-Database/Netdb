@@ -92,8 +92,6 @@
   "profile_placeholder_url": "URL",
   "profile_selectAvatar": "Bild auswählen",
   "profile_uploadAvatar": "Avatar hochladen",
-  "profile_identifierUri": "Bezeichner-URI (Zielgruppe)",
-  "profile_reset": "Zurücksetzen",
   "profile_logo": "Logo (PNG oder JPEG, max. 100 KB)",
   "profile_publicClientFlows": "Öffentliche Clientflows zulassen (Gerätecode-Anmeldung ohne Geheimnis)",
   "profile_clientSecrets": "Clientgeheimnisse",

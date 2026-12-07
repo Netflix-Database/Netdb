@@ -14,7 +14,6 @@ import { getScopes } from './data/auth/getScopes';
 import { getUser } from './data/auth/getUser';
 import { linkSocialAccount } from './data/auth/linkSocialAccount';
 import { addRedirect } from './data/auth/oauth/addRedirect';
-import { clearIdentifierUri } from './data/auth/oauth/clearIdentifierUri';
 import { createClient } from './data/auth/oauth/createClient';
 import { deleteClient } from './data/auth/oauth/deleteClient';
 import { deleteClientSecret } from './data/auth/oauth/deleteClientSecret';
@@ -470,7 +469,6 @@ async function createSsoCredentials() {
     displayName: name,
     homePageUrl: websiteUrl || null,
     hasLogo: false,
-    identifierUri: `api://${res.id}`,
     allowPublicClientFlows: false,
     redirectUris: [],
     secrets: res.secretInfo ? [res.secretInfo] : [],
@@ -514,9 +512,6 @@ function createSSOClient(app) {
 
   const content = item.querySelector('.collapsible-content');
   content.querySelector('#sso_clientId').value = appId;
-  content.querySelector('#sso_identifierUri').value = app.identifierUri ?? `api://${appId}`;
-  content.querySelector('#sso_clearIdentifierUri').hidden = !app.identifierUri || app.identifierUri === `api://${appId}`;
-  content.querySelector('#sso_clearIdentifierUri').addEventListener('click', async () => await clearSSOIdentifierUri(appId));
   content.querySelector('#sso_websiteUrl').value = app.homePageUrl ?? '';
   content.querySelector('#sso_name').value = app.displayName;
   content.querySelector('#sso_publicClientFlows').checked = app.allowPublicClientFlows;
@@ -604,16 +599,6 @@ async function deleteSSOClient(appId) {
   }
 
   document.getElementById(`sso_${appId}`).remove();
-}
-
-async function clearSSOIdentifierUri(appId) {
-  const req = await clearIdentifierUri(appId);
-
-  if (!req.ok) return;
-
-  const item = document.getElementById(`sso_${appId}`);
-  item.querySelector('#sso_identifierUri').value = `api://${appId}`;
-  item.querySelector('#sso_clearIdentifierUri').hidden = true;
 }
 
 async function uploadSSOLogo(appId, input) {

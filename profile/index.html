@@ -38,6 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
   <meta name="auth-domain" content="__AUTH_DOMAIN__">
   <meta name="auth-client-id" content="__AUTH_CLIENT_ID__">
+  <meta name="auth-account-api" content="__AUTH_ACCOUNT_API__">
   <script src="https://__AUTH_DOMAIN__/js/LoginManager.portable.js" util></script>
   <link rel="stylesheet" href="../Assets/css/profile.css">
   <link rel="stylesheet" href="../Assets/css/dialog.css">
@@ -329,16 +330,9 @@
             </div>
             <div class="collapsible-content">
               <div class="input-group">
-                <div style="display:inline-block;width: 50%;">
+                <div style="display:inline-block;width: 100%;">
                   <label for="sso_clientId" i18n="profile_clientId"></label>
                   <input id="sso_clientId" type="text" readonly>
-                </div>
-                <div style="display:inline-block;width: 50%;">
-                  <label for="sso_identifierUri" i18n="profile_identifierUri"></label>
-                  <div class="copy-field">
-                    <input id="sso_identifierUri" type="text" readonly>
-                    <button id="sso_clearIdentifierUri" i18n="profile_reset"></button>
-                  </div>
                 </div>
               </div>
               <div class="input-group">

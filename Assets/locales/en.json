@@ -92,8 +92,6 @@
   "profile_placeholder_url": "Url",
   "profile_selectAvatar": "Select Image",
   "profile_uploadAvatar": "Upload Avatar",
-  "profile_identifierUri": "Identifier URI (audience)",
-  "profile_reset": "Reset",
   "profile_logo": "Logo (PNG or JPEG, max. 100 KB)",
   "profile_publicClientFlows": "Allow public client flows (device code sign-in without a secret)",
   "profile_clientSecrets": "Client secrets",
