@@ -218,8 +218,9 @@ footer>div:nth-child(1) {
   gap: 1em;
 }
 
-.profile img {
-  object-fit: cover;
+netdb-account-menu {
+  --netdb-menu-avatar-size: 2.5em;
+  font-family: system-ui, sans-serif;
 }
 
 @keyframes skeleton {
