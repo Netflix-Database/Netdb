@@ -10,31 +10,7 @@ document.querySelector('#loginLink a').addEventListener('click', (e) => {
 });
 
 const accountMenu = document.getElementById('accountMenu');
-
-accountMenu.addEventListener('netdb-account-switch', (e) => {
-  e.preventDefault();
-  auth.clear();
-  auth.signIn();
-});
-
-accountMenu.addEventListener('netdb-account-add', (e) => {
-  e.preventDefault();
-  auth.signIn({ prompt: 'login' });
-});
-
-accountMenu.addEventListener('netdb-account-signout', (e) => {
-  e.preventDefault();
-  if (!e.detail.account.active) return;
-  auth.clear();
-  if (e.detail.accounts.length > 0) auth.signIn();
-  else location.reload();
-});
-
-accountMenu.addEventListener('netdb-account-signout-all', (e) => {
-  e.preventDefault();
-  auth.clear();
-  location.reload();
-});
+accountMenu.login = auth;
 
 // The home page is also where a sign-in comes back to (and then goes on to the page it started on).
 ready(false).then(async (e) => {

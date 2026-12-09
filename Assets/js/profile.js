@@ -109,9 +109,9 @@ document.getElementById('logout').addEventListener('click', async () => {
 document.getElementById('deleteAccount').addEventListener('click', async (e) => await doubleClickButton(e, deleteAccount));
 document.getElementById('createSsoCredentials').addEventListener('click', async () => await createSsoCredentials());
 
-(import.meta.env.MODE === 'development' ? Promise.resolve(false) : ready()).then(async (e) => {
+ready().then(async (e) => {
   // Not signed in: ready() is on its way to the login page.
-  if (!e && import.meta.env.MODE !== 'development') return;
+  if (!e) return;
 
   const urlParams = new URLSearchParams(window.location.search);
 
@@ -121,118 +121,64 @@ document.getElementById('createSsoCredentials').addEventListener('click', async 
     linkAccount(code);
   }
 
-  if (import.meta.env.MODE === 'development') {
-    const user = {
-      username: 'TestUser',
-      firstname: 'Test',
-      lastname: 'User',
-      email: 'amogus@example.com',
-      country: 'at',
-      preferredLang: 'de-AT',
-      connectedAccounts: [],
-      '2fa': false,
-      '2faType': 'App',
-      apiKeys: [
-        {
-          label: 'Test API Key',
-          clientId: '1234567890',
-          scope: 'netdb.hub:16',
-        },
-      ],
-      trustedSsoClients: [
-        {
-          id: '1234567890',
-          name: 'TestClient',
-          logo: 'https://via.placeholder.com/150',
-        },
-      ],
-      passkeys: [
-        {
-          id: 'test',
-          lastLogin: new Date().getTime(),
-          name: 'iCloud-Schlüsselbund',
-          createdAt: new Date().getTime(),
-        },
-      ],
-      ssoClients: [
-        {
-          id: '1234567890',
-          name: 'TestClient',
-          logo: 'https://via.placeholder.com/150',
-          url: 'https://example.com',
-          secret: '1234567890',
-          audiences: [],
-          redirects: [
-            {
-              id: '1234567890',
-              url: 'https://example.com',
-            },
-          ],
-        },
-      ],
-    };
+  const userReq = await getUser();
+  const userResponse = await userReq.json();
 
-    currentUser = user;
-  } else {
-    const userReq = await getUser();
-    const userResponse = await userReq.json();
-
-    if (userResponse.statusCode !== 200) {
-      console.error(userResponse);
-      return;
-    }
-
-    const connectedAccountsReq = await getConnectedAccounts();
-    const connectedAccountsResponse = await connectedAccountsReq.json();
-
-    if (connectedAccountsResponse.statusCode !== 200) {
-      console.error(connectedAccountsResponse);
-      return;
-    }
-
-    const apiKeyReq = await getApiKeys();
-    const apiKeyResponse = await apiKeyReq.json();
-
-    if (apiKeyResponse.statusCode !== 200) {
-      console.error(apiKeyResponse);
-      return;
-    }
-
-    const SSOreq = await getClients();
-
-    if (!SSOreq.ok) {
-      console.error(SSOreq);
-      return;
-    }
-
-    const SSOResponse = await SSOreq.json();
-
-    const trustedClientsReq = await getTrustedClients();
-    const trustedClientsResponse = await trustedClientsReq.json();
-
-    if (trustedClientsResponse.statusCode !== 200) {
-      console.error(SSOreq);
-      return;
-    }
-
-    const passkeysReq = await getPasskeys();
-    const passkeysResponse = await passkeysReq.json();
-
-    if (passkeysResponse.statusCode !== 200) {
-      console.error(passkeysResponse);
-      return;
-    }
-
-    const user = {
-      ...userResponse.data,
-      connectedAccounts: connectedAccountsResponse.data,
-      apiKeys: apiKeyResponse.data,
-      trustedSsoClients: trustedClientsResponse.data,
-      ssoClients: SSOResponse,
-      passkeys: passkeysResponse.data,
-    };
-    currentUser = user;
+  if (userResponse.statusCode !== 200) {
+    console.error(userResponse);
+    return;
   }
+
+  const connectedAccountsReq = await getConnectedAccounts();
+  const connectedAccountsResponse = await connectedAccountsReq.json();
+
+  if (connectedAccountsResponse.statusCode !== 200) {
+    console.error(connectedAccountsResponse);
+    return;
+  }
+
+  const apiKeyReq = await getApiKeys();
+  const apiKeyResponse = await apiKeyReq.json();
+
+  if (apiKeyResponse.statusCode !== 200) {
+    console.error(apiKeyResponse);
+    return;
+  }
+
+  const SSOreq = await getClients();
+
+  if (!SSOreq.ok) {
+    console.error(SSOreq);
+    return;
+  }
+
+  const SSOResponse = await SSOreq.json();
+
+  const trustedClientsReq = await getTrustedClients();
+  const trustedClientsResponse = await trustedClientsReq.json();
+
+  if (trustedClientsResponse.statusCode !== 200) {
+    console.error(SSOreq);
+    return;
+  }
+
+  const passkeysReq = await getPasskeys();
+  const passkeysResponse = await passkeysReq.json();
+
+  if (passkeysResponse.statusCode !== 200) {
+    console.error(passkeysResponse);
+    return;
+  }
+
+  const user = {
+    ...userResponse.data,
+    connectedAccounts: connectedAccountsResponse.data,
+    apiKeys: apiKeyResponse.data,
+    trustedSsoClients: trustedClientsResponse.data,
+    ssoClients: SSOResponse,
+    passkeys: passkeysResponse.data,
+  };
+  currentUser = user;
 
   document.getElementById('username').value = currentUser.username;
   document.getElementById('firstname').value = currentUser.firstname;

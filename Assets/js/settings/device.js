@@ -5,24 +5,18 @@ import { logoutAllDevices } from '../data/auth/logoutAllDevices';
 import { logoutDevice } from '../data/auth/logoutDevice';
 import { auth, ready } from '../auth';
 
-(import.meta.env.MODE === 'development' ? Promise.resolve(false) : ready()).then(async (e) => {
-  if (!e && import.meta.env.MODE !== 'development') return;
+ready().then(async (e) => {
+  if (!e) return;
 
-  let devices = [];
+  const devicesReq = await getDevices();
+  const devicesResponse = await devicesReq.json();
 
-  if (e && import.meta.env.MODE !== 'development') {
-    const devicesReq = await getDevices();
-    const devicesResponse = await devicesReq.json();
-
-    if (devicesResponse.statusCode !== 200) {
-      console.error(devicesResponse);
-      return;
-    }
-
-    devices = devicesResponse.data;
+  if (devicesResponse.statusCode !== 200) {
+    console.error(devicesResponse);
+    return;
   }
 
-  createDevices(devices);
+  createDevices(devicesResponse.data);
 
   document.getElementById('logoutAllDevices').onclick = async () => {
     await logoutAllDevices();

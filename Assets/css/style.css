@@ -222,7 +222,6 @@ netdb-account-menu {
   --netdb-menu-avatar-size: 2.5em;
   font-family: system-ui, sans-serif;
 }
-
 @keyframes skeleton {
   50% {
     background-color: #555;
