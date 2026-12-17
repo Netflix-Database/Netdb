@@ -5,6 +5,8 @@ const BASE_URL = 'https://assets.netdb.at/logo/';
 const titles = {
   netdb: 'Netdb',
   'netdb-favicon': 'Netdb favicon',
+  devops: 'DevOps',
+  mcp: 'MCP',
   'url-shortener': 'URL Shortener',
   old: 'Legacy',
 };
